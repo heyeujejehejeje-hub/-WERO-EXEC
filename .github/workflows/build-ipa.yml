@@ -1,0 +1,51 @@
+name: Build WERO EXEC IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "WEROExecApp/**"
+      - "WEROExec.xcodeproj/**"
+      - ".github/workflows/build-ipa.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_16.4.app/Contents/Developer
+
+      - name: Build unsigned iOS app
+        run: |
+          xcodebuild \
+            -project WEROExec.xcodeproj \
+            -scheme WEROExec \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package IPA for signing with KSign
+        run: |
+          APP_PATH="build/Build/Products/Release-iphoneos/WEROExec.app"
+          test -d "$APP_PATH"
+          mkdir -p package/Payload
+          cp -R "$APP_PATH" package/Payload/
+          cd package
+          zip -r ../WERO-EXEC-unsigned.ipa Payload
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: WERO-EXEC-unsigned-ipa
+          path: WERO-EXEC-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14
