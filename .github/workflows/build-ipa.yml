@@ -1,9 +1,9 @@
-name: Build WERO EXEC IPA
+name: Build WERO SIGN IPA
 
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, wero-sign-forgesign-base]
     paths:
       - "WEROExecApp/**"
       - "WEROExec.xcodeproj/**"
@@ -40,12 +40,12 @@ jobs:
           mkdir -p package/Payload
           cp -R "$APP_PATH" package/Payload/
           cd package
-          zip -r ../WERO-EXEC-unsigned.ipa Payload
+          zip -r ../WERO-SIGN-unsigned.ipa Payload
 
       - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
-          name: WERO-EXEC-unsigned-ipa
-          path: WERO-EXEC-unsigned.ipa
+          name: WERO-SIGN-unsigned-ipa
+          path: WERO-SIGN-unsigned.ipa
           if-no-files-found: error
           retention-days: 14
