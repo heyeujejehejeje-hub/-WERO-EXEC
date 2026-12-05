@@ -1,20 +1,30 @@
 # WERO EXEC
 
-WERO EXEC is an iOS Luau script editor and isolated learning lab.
+WERO EXEC is an iOS Luau editor and standalone learning workspace.
 
-## Current scope
+## Features in the starter build
 
-- Premium SwiftUI interface for iPhone
-- Luau editor with multiple editable tabs
-- Local script library and favorites
-- Console-style output panel
-- Import and export of plain-text `.lua` / `.luau` files
-- Local-only storage
+- SwiftUI dark interface branded as WERO EXEC
+- Home dashboard, editor, script library, console and settings
+- Local script editing and favorites
+- iOS 17+ target
+- GitHub Actions workflow to build an unsigned IPA for signing with KSign
 
-## Important
+## Build an IPA
 
-This app is a standalone editor and learning environment. It does **not** inject code into Roblox, modify the Roblox app, bypass platform protections, or promise ban protection. Test Roblox experiences through Roblox Studio and supported development APIs.
+1. Open the **Actions** tab in this repository.
+2. Select **Build WERO EXEC IPA**.
+3. Press **Run workflow** and confirm.
+4. When the run finishes, open it and download the `WERO-EXEC-unsigned-ipa` artifact.
+5. Extract the IPA artifact and sign the IPA using your own certificate in KSign.
 
-## Project status
+The workflow does not need certificate passwords, private keys, provisioning profiles or Team IDs.
 
-Initial repository setup. The iOS app source and build workflow will be added in follow-up commits.
+## Scope and safety
+
+This is a standalone editor and Luau learning workspace. It does not inject code into Roblox, alter the Roblox app, bypass anti-cheat or provide anti-ban protection. Use Roblox Studio and supported APIs to develop and test Roblox experiences.
+
+## Project
+
+- Xcode project: `WEROExec.xcodeproj`
+- App sources: `WEROExecApp/`
