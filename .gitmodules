@@ -1,0 +1,3 @@
+[submodule "Engine/ForgeSign"]
+	path = Engine/ForgeSign
+	url = https://github.com/Mesutcydev/ForgeSign-iOS.git
