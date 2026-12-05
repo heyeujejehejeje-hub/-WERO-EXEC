@@ -16,7 +16,7 @@ jobs:
   build:
     runs-on: macos-15
     steps:
-      - name: Checkout
+      - name: Checkout repository and pinned native engine
         uses: actions/checkout@v4
         with:
           submodules: recursive
