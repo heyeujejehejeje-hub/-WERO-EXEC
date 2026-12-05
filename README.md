@@ -1,30 +1,19 @@
-# WERO EXEC
+# WERO SIGN
 
-WERO EXEC is an iOS Luau editor and standalone learning workspace.
+WERO SIGN is being rebuilt as an iOS IPA signing app with an original SwiftUI interface. The previous Luau editor interface is being replaced on this branch only; `main` remains untouched.
 
-## Features in the starter build
+## Current branch status
 
-- SwiftUI dark interface branded as WERO EXEC
-- Home dashboard, editor, script library, console and settings
-- Local script editing and favorites
-- iOS 17+ target
-- GitHub Actions workflow to build an unsigned IPA for signing with KSign
+- Original WERO SIGN navigation and visual identity.
+- Import and private local staging for one IPA, one P12 certificate and one provisioning profile.
+- Imported-file list and local cleanup.
+- No certificate password is requested or stored by this UI foundation.
+- **Signing is not enabled yet.** The native zsign/OpenSSL engine has not been ported into this repository, so this build must not be described as a working signer.
 
-## Build an IPA
+## Engine integration
 
-1. Open the **Actions** tab in this repository.
-2. Select **Build WERO EXEC IPA**.
-3. Press **Run workflow** and confirm.
-4. When the run finishes, open it and download the `WERO-EXEC-unsigned-ipa` artifact.
-5. Extract the IPA artifact and sign the IPA using your own certificate in KSign.
+The intended signing core is the independently licensed zsign C++ engine, with OpenSSL built for iOS and a narrow Objective-C++ bridge. The ForgeSign app UI and workflow are not copied. Before vendoring the engine, preserve zsign's MIT notice and OpenSSL's Apache-2.0 notices, pin upstream revisions and checksums, and run the upstream native fixture tests plus WERO-specific tests.
 
-The workflow does not need certificate passwords, private keys, provisioning profiles or Team IDs.
+## Build
 
-## Scope and safety
-
-This is a standalone editor and Luau learning workspace. It does not inject code into Roblox, alter the Roblox app, bypass anti-cheat or provide anti-ban protection. Use Roblox Studio and supported APIs to develop and test Roblox experiences.
-
-## Project
-
-- Xcode project: `WEROExec.xcodeproj`
-- App sources: `WEROExecApp/`
+Open `WEROExec.xcodeproj` in Xcode and build the `WEROExec` scheme for an iOS device. The current GitHub workflow creates an unsigned IPA; it does not sign it.
