@@ -6,7 +6,9 @@ on:
     branches: [main, wero-sign-forgesign-base]
     paths:
       - "WEROExecApp/**"
+      - "Engine/ForgeSign"
       - "WEROExec.xcodeproj/**"
+      - "project.yml"
       - ".github/workflows/build-ipa.yml"
 
 permissions:
@@ -24,7 +26,21 @@ jobs:
       - name: Select Xcode
         run: sudo xcode-select -s /Applications/Xcode_16.4.app/Contents/Developer
 
-      - name: Build unsigned iOS app
+      - name: Install project generator
+        run: brew install xcodegen
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build pinned OpenSSL and prepare AltSign
+        run: python3 Engine/ForgeSign/scripts/prepare_dependencies.py
+
+      - name: Generate Xcode project with native zsign bridge
+        run: xcodegen generate
+
+      - name: Build WERO SIGN with native signing engine
         run: |
           xcodebuild \
             -project WEROExec.xcodeproj \
@@ -33,6 +49,7 @@ jobs:
             -sdk iphoneos \
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
             build
 
       - name: Package unsigned WERO SIGN IPA

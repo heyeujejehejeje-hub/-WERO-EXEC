@@ -1,0 +1,72 @@
+name: WEROExec
+options:
+  bundleIdPrefix: com.wero
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "17.0"
+    CODE_SIGNING_ALLOWED: "NO"
+    CODE_SIGNING_REQUIRED: "NO"
+    CODE_SIGN_IDENTITY: ""
+    ENABLE_BITCODE: "NO"
+    ENABLE_DEBUG_DYLIB: "NO"
+
+packages:
+  AltSign:
+    path: Engine/ForgeSign/vendor/AltSign
+
+targets:
+  WEROExec:
+    type: application
+    platform: iOS
+    sources:
+      - path: WEROExecApp
+      - path: Engine/ForgeSign/Bridge
+      - path: Engine/ForgeSign/vendor/zsign
+        excludes:
+          - "zsign.cpp"
+          - "third-party/minizip/iowin32.c"
+          - "third-party/minizip/iowin32.h"
+          - "third-party/minizip/mztools.c"
+          - "third-party/minizip/mztools.h"
+          - "third-party/minizip/ioapi.c"
+          - "third-party/minizip/unzip.c"
+          - "third-party/minizip/zip.c"
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.wero.sign
+        PRODUCT_NAME: WEROExec
+        INFOPLIST_KEY_CFBundleDisplayName: "WERO SIGN"
+        INFOPLIST_KEY_LSApplicationCategoryType: "public.app-category.developer-tools"
+        GENERATE_INFOPLIST_FILE: YES
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SWIFT_OBJC_BRIDGING_HEADER: Engine/ForgeSign/Bridge/ForgeSignBridge.h
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) FORGE_BRIDGE"
+        CLANG_CXX_LANGUAGE_STANDARD: c++11
+        CLANG_CXX_LIBRARY: libc++
+        GCC_C_LANGUAGE_STANDARD: gnu11
+        HEADER_SEARCH_PATHS:
+          - $(SRCROOT)/Engine/ForgeSign/vendor/zsign
+          - $(SRCROOT)/Engine/ForgeSign/vendor/zsign/common
+          - $(SRCROOT)/Engine/ForgeSign/vendor/zsign/third-party/zlib
+          - $(SRCROOT)/Engine/ForgeSign/vendor/openssl/OpenSSL.xcframework/ios-arm64/OpenSSL.framework/Headers
+      configs:
+        Release:
+          SWIFT_OPTIMIZATION_LEVEL: "-O"
+    dependencies:
+      - package: AltSign
+        product: AltSign-Dynamic
+        embed: true
+      - package: AltSign
+        product: OpenSSL
+        embed: false
+
+schemes:
+  WEROExec:
+    build:
+      targets:
+        WEROExec: all
