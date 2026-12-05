@@ -71,7 +71,12 @@ final class WEROAppModel {
         lastError = nil
     }
 
-    func fileURL(for kind: WEROAssetKind) -> URL? {\n        guard let item = importedFiles.last(where: { $0.kind == kind }) else { return nil }\n        return folder.appendingPathComponent(item.storedName)\n    }\n\n    func clearImports() {
+    func fileURL(for kind: WEROAssetKind) -> URL? {
+        guard let item = importedFiles.last(where: { $0.kind == kind }) else { return nil }
+        return folder.appendingPathComponent(item.storedName)
+    }
+
+    func clearImports() {
         try? FileManager.default.removeItem(at: folder)
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         importedFiles = []

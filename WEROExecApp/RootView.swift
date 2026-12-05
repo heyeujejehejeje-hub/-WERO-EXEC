@@ -22,7 +22,10 @@ struct RootView: View {
     @State private var tab: WEROTab = .sign
     @State private var importKind: WEROAssetKind = .ipa
     @State private var showingImporter = false
-    @State private var p12Password = ""\n    @State private var isSigning = false\n    @State private var signingMessage: String?\n    @State private var signedIPAURL: URL?
+    @State private var p12Password = ""
+    @State private var isSigning = false
+    @State private var signingMessage: String?
+    @State private var signedIPAURL: URL?
 
     private let ink = Color(red: 0.035, green: 0.045, blue: 0.075)
     private let violet = Color(red: 0.55, green: 0.42, blue: 1.0)
