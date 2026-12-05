@@ -49,7 +49,7 @@ struct RootView: View {
         }
         .preferredColorScheme(.dark)
         .tint(violet)
-        .fileImporter(isPresented: $showingImporter, allowedContentTypes: [importKind.contentType], allowsMultipleSelection: false) { result in
+        .fileImporter(isPresented: $showingImporter, allowedContentTypes: [.item], allowsMultipleSelection: false) { result in
             do {
                 let selected = try result.get()
                 guard let url = selected.first else { return }

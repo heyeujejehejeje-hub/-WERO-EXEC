@@ -60,7 +60,16 @@ final class WEROAppModel {
         let accessed = source.startAccessingSecurityScopedResource()
         defer { if accessed { source.stopAccessingSecurityScopedResource() } }
 
-        let ext = source.pathExtension.isEmpty ? kind.rawValue : source.pathExtension
+        let ext = source.pathExtension.lowercased()
+        let allowedExtensions: Set<String>
+        switch kind {
+        case .ipa: allowedExtensions = ["ipa"]
+        case .certificate: allowedExtensions = ["p12"]
+        case .profile: allowedExtensions = ["mobileprovision"]
+        }
+        guard allowedExtensions.contains(ext) else {
+            throw NSError(domain: "WEROImport", code: 1, userInfo: [NSLocalizedDescriptionKey: "Selecciona un archivo con extensión ." + allowedExtensions.sorted().joined(separator: " o .")])
+        }
         let storedName = UUID().uuidString + "." + ext
         let destination = folder.appendingPathComponent(storedName)
 
