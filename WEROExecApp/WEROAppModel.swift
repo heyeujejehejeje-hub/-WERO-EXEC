@@ -1,45 +1,86 @@
 import Foundation
 import Observation
-import SwiftUI
+import UniformTypeIdentifiers
 
-struct WEROScript: Identifiable, Hashable {
-    var id = UUID()
-    var title: String
-    var code: String
-    var updatedAt = Date()
-    var isFavorite = false
+enum WEROAssetKind: String, Codable {
+    case ipa, certificate, profile
+
+    var title: String {
+        switch self {
+        case .ipa: "Aplicación IPA"
+        case .certificate: "Certificado P12"
+        case .profile: "Perfil de provisión"
+        }
+    }
+    var symbol: String {
+        switch self {
+        case .ipa: "app.badge"
+        case .certificate: "key.fill"
+        case .profile: "doc.text.fill"
+        }
+    }
+    var contentType: UTType {
+        switch self {
+        case .ipa: UTType(filenameExtension: "ipa") ?? .zip
+        case .certificate: UTType(filenameExtension: "p12") ?? .data
+        case .profile: UTType(filenameExtension: "mobileprovision") ?? .data
+        }
+    }
+}
+
+struct WEROImportedFile: Identifiable, Codable {
+    var id: UUID
+    var name: String
+    var kind: WEROAssetKind
+    var storedName: String
 }
 
 @Observable
 final class WEROAppModel {
-    var scripts: [WEROScript] = [
-        WEROScript(title: "Welcome.luau", code: "-- Welcome to WERO EXEC\n-- Write and organize Luau scripts here.\n\nprint(\"Hello, WERO!\")", isFavorite: true),
-        WEROScript(title: "New Script.luau", code: "-- Your next idea starts here\n")
-    ]
-    var selectedScriptID: UUID?
-    var consoleLines: [String] = ["WERO EXEC ready.", "Standalone Luau workspace initialized."]
+    var importedFiles: [WEROImportedFile] = []
+    var lastError: String?
+    private let folder: URL
+    private let defaultsKey = "wero.sign.imported.files"
 
-    var selectedScript: WEROScript? {
-        get { scripts.first(where: { $0.id == selectedScriptID }) ?? scripts.first }
-        set {
-            guard let newValue, let index = scripts.firstIndex(where: { $0.id == newValue.id }) else { return }
-            scripts[index] = newValue
+    init() {
+        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        folder = support.appendingPathComponent("WeroSignImports", isDirectory: true)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        if let data = UserDefaults.standard.data(forKey: defaultsKey),
+           let saved = try? JSONDecoder().decode([WEROImportedFile].self, from: data) {
+            importedFiles = saved.filter { FileManager.default.fileExists(atPath: folder.appendingPathComponent($0.storedName).path) }
         }
     }
 
-    func addScript() {
-        let script = WEROScript(title: "Untitled.luau", code: "-- New Luau script\n")
-        scripts.insert(script, at: 0)
-        selectedScriptID = script.id
+    var ipaName: String? { importedFiles.last(where: { $0.kind == .ipa })?.name }
+    var certificateName: String? { importedFiles.last(where: { $0.kind == .certificate })?.name }
+    var profileName: String? { importedFiles.last(where: { $0.kind == .profile })?.name }
+
+    func importFile(from source: URL, kind: WEROAssetKind) throws {
+        let accessed = source.startAccessingSecurityScopedResource()
+        defer { if accessed { source.stopAccessingSecurityScopedResource() } }
+
+        let ext = source.pathExtension.isEmpty ? kind.rawValue : source.pathExtension
+        let storedName = UUID().uuidString + "." + ext
+        let destination = folder.appendingPathComponent(storedName)
+        try FileManager.default.copyItem(at: source, to: destination)
+
+        importedFiles.removeAll { $0.kind == kind }
+        importedFiles.append(WEROImportedFile(id: UUID(), name: source.lastPathComponent, kind: kind, storedName: storedName))
+        persist()
+        lastError = nil
     }
 
-    func updateCode(_ code: String, for id: UUID) {
-        guard let index = scripts.firstIndex(where: { $0.id == id }) else { return }
-        scripts[index].code = code
-        scripts[index].updatedAt = .now
+    func clearImports() {
+        try? FileManager.default.removeItem(at: folder)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        importedFiles = []
+        persist()
     }
 
-    func log(_ message: String) {
-        consoleLines.append(message)
+    private func persist() {
+        if let data = try? JSONEncoder().encode(importedFiles) {
+            UserDefaults.standard.set(data, forKey: defaultsKey)
+        }
     }
 }
