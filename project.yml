@@ -49,6 +49,7 @@ targets:
         CLANG_CXX_LANGUAGE_STANDARD: c++11
         CLANG_CXX_LIBRARY: libc++
         GCC_C_LANGUAGE_STANDARD: gnu11
+        GCC_PREPROCESSOR_DEFINITIONS: "ZSIGN_VERSION=0.1.0"
         HEADER_SEARCH_PATHS:
           - $(SRCROOT)/Engine/ForgeSign/vendor/zsign
           - $(SRCROOT)/Engine/ForgeSign/vendor/zsign/common
