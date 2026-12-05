@@ -22,7 +22,7 @@ enum WEROAssetKind: String, Codable {
     var contentType: UTType {
         switch self {
         case .ipa: UTType(filenameExtension: "ipa") ?? .zip
-        case .certificate: UTType(filenameExtension: "p12") ?? .data
+        case .certificate: UTType("com.rsa.pkcs-12") ?? .data
         case .profile: UTType(filenameExtension: "mobileprovision") ?? .data
         }
     }
@@ -63,7 +63,19 @@ final class WEROAppModel {
         let ext = source.pathExtension.isEmpty ? kind.rawValue : source.pathExtension
         let storedName = UUID().uuidString + "." + ext
         let destination = folder.appendingPathComponent(storedName)
-        try FileManager.default.copyItem(at: source, to: destination)
+
+        let coordinator = NSFileCoordinator()
+        var coordinationError: NSError?
+        var copyError: Error?
+        coordinator.coordinate(readingItemAt: source, options: [], error: &coordinationError) { readableURL in
+            do {
+                try FileManager.default.copyItem(at: readableURL, to: destination)
+            } catch {
+                copyError = error
+            }
+        }
+        if let coordinationError { throw coordinationError }
+        if let copyError { throw copyError }
 
         importedFiles.removeAll { $0.kind == kind }
         importedFiles.append(WEROImportedFile(id: UUID(), name: source.lastPathComponent, kind: kind, storedName: storedName))

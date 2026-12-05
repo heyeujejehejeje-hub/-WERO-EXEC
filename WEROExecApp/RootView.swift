@@ -51,9 +51,20 @@ struct RootView: View {
         .tint(violet)
         .fileImporter(isPresented: $showingImporter, allowedContentTypes: [importKind.contentType], allowsMultipleSelection: false) { result in
             do {
-                let url = try result.get().first
-                if let url { try model.importFile(from: url, kind: importKind) }
-            } catch { model.lastError = error.localizedDescription }
+                let selected = try result.get()
+                guard let url = selected.first else { return }
+                try model.importFile(from: url, kind: importKind)
+            } catch {
+                model.lastError = "No se pudo importar el archivo: \(error.localizedDescription)"
+            }
+        }
+        .alert("Error al importar", isPresented: Binding(
+            get: { model.lastError != nil },
+            set: { if !$0 { model.lastError = nil } }
+        )) {
+            Button("Aceptar", role: .cancel) { model.lastError = nil }
+        } message: {
+            Text(model.lastError ?? "Intenta seleccionar el archivo otra vez.")
         }
     }
 
