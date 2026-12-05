@@ -33,7 +33,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             build
 
-      - name: Package IPA for signing with KSign
+      - name: Package unsigned WERO SIGN IPA
         run: |
           APP_PATH="build/Build/Products/Release-iphoneos/WEROExec.app"
           test -d "$APP_PATH"
