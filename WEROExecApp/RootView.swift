@@ -22,7 +22,7 @@ struct RootView: View {
     @State private var tab: WEROTab = .sign
     @State private var importKind: WEROAssetKind = .ipa
     @State private var showingImporter = false
-    @State private var showingError = false
+    @State private var p12Password = ""\n    @State private var isSigning = false\n    @State private var signingMessage: String?\n    @State private var signedIPAURL: URL?
 
     private let ink = Color(red: 0.035, green: 0.045, blue: 0.075)
     private let violet = Color(red: 0.55, green: 0.42, blue: 1.0)
@@ -98,15 +98,67 @@ struct RootView: View {
                         .font(.system(size: 12)).foregroundStyle(.white.opacity(0.58)).fixedSize(horizontal: false, vertical: true)
                 }.padding(15).background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 17))
 
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 12) {
                     HStack(spacing: 8) {
-                        Image(systemName: "wrench.and.screwdriver.fill").foregroundStyle(.orange)
-                        Text("MOTOR DE FIRMA").font(.system(size: 10, weight: .bold)).tracking(1.4)
+                        Image(systemName: "lock.fill").foregroundStyle(violet)
+                        Text("CONTRASEÑA DEL P12").font(.system(size: 10, weight: .bold)).tracking(1.4)
                     }
-                    Text("La interfaz WERO ya está separada del proyecto anterior. El motor nativo zsign todavía debe integrarse y validarse en esta rama; por eso la firma está desactivada por ahora.")
-                        .font(.system(size: 12)).foregroundStyle(.white.opacity(0.58)).fixedSize(horizontal: false, vertical: true)
-                }.padding(15).background(.orange.opacity(0.08), in: RoundedRectangle(cornerRadius: 17))
+                    SecureField("Contraseña del certificado", text: $p12Password)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .padding(13)
+                        .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 12))
+                    Button {
+                        startSigning()
+                    } label: {
+                        HStack(spacing: 9) {
+                            if isSigning { ProgressView().tint(.white) }
+                            else { Image(systemName: "signature") }
+                            Text(isSigning ? "Firmando IPA…" : "Firmar aplicación")
+                                .font(.system(size: 15, weight: .bold))
+                        }
+                        .frame(maxWidth: .infinity).padding(16)
+                        .background(canSign ? LinearGradient(colors: [violet, .blue], startPoint: .leading, endPoint: .trailing) : LinearGradient(colors: [.gray.opacity(0.35), .gray.opacity(0.25)], startPoint: .leading, endPoint: .trailing), in: RoundedRectangle(cornerRadius: 15))
+                    }
+                    .disabled(!canSign)
+                    if let signingMessage {
+                        Text(signingMessage).font(.system(size: 12)).foregroundStyle(signedIPAURL == nil ? .orange : .green)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    if let signedIPAURL {
+                        ShareLink(item: signedIPAURL) {
+                            Label("Compartir IPA firmada", systemImage: "square.and.arrow.up")
+                                .font(.system(size: 13, weight: .semibold))
+                        }
+                    }
+                    Text("El P12 se procesa localmente. La contraseña solo se mantiene en memoria durante esta operación y no se guarda.")
+                        .font(.system(size: 11)).foregroundStyle(.white.opacity(0.48))
+                }.padding(15).background(.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 17))
             }.padding(.horizontal, 20).padding(.bottom, 28)
+        }
+    }
+
+    private var canSign: Bool {
+        model.fileURL(for: .ipa) != nil && model.fileURL(for: .certificate) != nil &&
+        model.fileURL(for: .profile) != nil && !p12Password.isEmpty && !isSigning
+    }
+
+    private func startSigning() {
+        guard let ipa = model.fileURL(for: .ipa),
+              let p12 = model.fileURL(for: .certificate),
+              let profile = model.fileURL(for: .profile) else { return }
+        isSigning = true
+        signingMessage = "Validando certificado y perfil…"
+        signedIPAURL = nil
+        let password = p12Password
+        Task.detached(priority: .userInitiated) {
+            let result = WEROSigningEngine.sign(ipa: ipa, p12: p12, password: password, profile: profile)
+            await MainActor.run {
+                isSigning = false
+                signingMessage = result.message
+                signedIPAURL = result.outputURL
+                if result.ok { p12Password = "" }
+            }
         }
     }
 
@@ -135,7 +187,7 @@ struct RootView: View {
                 pageTitle("Certificados", subtitle: "Gestiona los archivos que usarás para firmar.")
                 importCard(title: "Certificado P12", subtitle: model.certificateName ?? "No hay certificado importado", symbol: "key.fill", kind: .certificate, ready: model.certificateName != nil)
                 importCard(title: "Perfil de provisión", subtitle: model.profileName ?? "No hay perfil importado", symbol: "doc.text.fill", kind: .profile, ready: model.profileName != nil)
-                Text("La validación criptográfica del certificado, la fecha de expiración y la compatibilidad del perfil se habilitarán al conectar el motor.")
+                Text("El motor zsign y OpenSSL 3 están enlazados en la compilación de dispositivo. La comprobación de certificado y perfil se ejecuta antes de firmar.")
                     .font(.system(size: 12)).foregroundStyle(.white.opacity(0.5)).padding(14)
             }.padding(20)
         }
@@ -169,7 +221,7 @@ struct RootView: View {
             VStack(alignment: .leading, spacing: 16) {
                 pageTitle("Ajustes", subtitle: "WERO SIGN · versión inicial")
                 infoRow("Aplicación", value: "WERO SIGN")
-                infoRow("Motor", value: "zsign · integración pendiente")
+                infoRow("Motor", value: "zsign + OpenSSL 3")
                 infoRow("Procesamiento", value: "Local en el dispositivo")
                 infoRow("Archivos", value: "Almacenamiento privado")
                 Button(role: .destructive) { model.clearImports() } label: {
