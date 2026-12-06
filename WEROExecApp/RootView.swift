@@ -27,6 +27,7 @@ struct RootView: View {
     @State private var isSigning = false
     @State private var signingMessage: String?
     @State private var signedIPAURL: URL?
+    @State private var showingInstallSheet = false
 
     private let ink = Color(red: 0.035, green: 0.045, blue: 0.075)
     private let violet = Color(red: 0.55, green: 0.42, blue: 1.0)
@@ -59,6 +60,12 @@ struct RootView: View {
                 }
             }
             .ignoresSafeArea()
+        }
+        .sheet(isPresented: $showingInstallSheet) {
+            if let signedIPAURL {
+                WEROInstallShareSheet(fileURL: signedIPAURL)
+                    .ignoresSafeArea()
+            }
         }
         .alert("Error al importar", isPresented: Binding(
             get: { model.lastError != nil },
@@ -142,10 +149,23 @@ struct RootView: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     if let signedIPAURL {
-                        ShareLink(item: signedIPAURL) {
-                            Label("Compartir IPA firmada", systemImage: "square.and.arrow.up")
-                                .font(.system(size: 13, weight: .semibold))
+                        Button {
+                            showingInstallSheet = true
+                        } label: {
+                            HStack(spacing: 10) {
+                                Image(systemName: "arrow.down.app.fill")
+                                Text("INSTALAR / COMPARTIR IPA")
+                                    .font(.system(size: 14, weight: .bold))
+                            }
+                            .frame(maxWidth: .infinity)
+                            .padding(16)
+                            .foregroundStyle(.white)
+                            .background(LinearGradient(colors: [Color(red: 0.12, green: 0.62, blue: 0.38), Color(red: 0.08, green: 0.45, blue: 0.32)], startPoint: .leading, endPoint: .trailing), in: RoundedRectangle(cornerRadius: 15))
                         }
+                        Text("En el menú de iOS, selecciona KSign u otro instalador compatible. WERO SIGN no puede instalar apps silenciosamente.")
+                            .font(.system(size: 11))
+                            .foregroundStyle(.white.opacity(0.52))
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     Text("El P12 se procesa localmente. La contraseña solo se mantiene en memoria durante esta operación y no se guarda.")
                         .font(.system(size: 11)).foregroundStyle(.white.opacity(0.48))
@@ -315,4 +335,21 @@ private struct WERODocumentPicker: UIViewControllerRepresentable {
             parent.isPresented = false
         }
     }
+}
+
+
+private struct WEROInstallShareSheet: UIViewControllerRepresentable {
+    let fileURL: URL
+
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        let controller = UIActivityViewController(activityItems: [fileURL], applicationActivities: nil)
+        if let popover = controller.popoverPresentationController {
+            popover.sourceView = controller.view
+            popover.sourceRect = CGRect(x: controller.view.bounds.midX, y: controller.view.bounds.midY, width: 0, height: 0)
+            popover.permittedArrowDirections = []
+        }
+        return controller
+    }
+
+    func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
 }
