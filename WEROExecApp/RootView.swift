@@ -1,5 +1,6 @@
 import SwiftUI
 import UniformTypeIdentifiers
+import UIKit
 
 private enum WEROTab: String, CaseIterable {
     case sign = "Firmar"
@@ -49,14 +50,15 @@ struct RootView: View {
         }
         .preferredColorScheme(.dark)
         .tint(violet)
-        .fileImporter(isPresented: $showingImporter, allowedContentTypes: [.item], allowsMultipleSelection: false) { result in
-            do {
-                let selected = try result.get()
-                guard let url = selected.first else { return }
-                try model.importFile(from: url, kind: importKind)
-            } catch {
-                model.lastError = "No se pudo importar el archivo: \(error.localizedDescription)"
+        .sheet(isPresented: $showingImporter) {
+            WERODocumentPicker(isPresented: $showingImporter) { url in
+                do {
+                    try model.importFile(from: url, kind: importKind)
+                } catch {
+                    model.lastError = "No se pudo importar el archivo: \(error.localizedDescription)"
+                }
             }
+            .ignoresSafeArea()
         }
         .alert("Error al importar", isPresented: Binding(
             get: { model.lastError != nil },
@@ -272,5 +274,45 @@ struct RootView: View {
                 }.buttonStyle(.plain)
             }
         }.background(ink.opacity(0.98)).overlay(alignment: .top) { Rectangle().fill(.white.opacity(0.08)).frame(height: 1) }
+    }
+}
+
+
+private struct WERODocumentPicker: UIViewControllerRepresentable {
+    @Binding var isPresented: Bool
+    let onPick: (URL) -> Void
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(self)
+    }
+
+    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.item], asCopy: true)
+        picker.allowsMultipleSelection = false
+        picker.delegate = context.coordinator
+        return picker
+    }
+
+    func updateUIViewController(_ controller: UIDocumentPickerViewController, context: Context) {}
+
+    final class Coordinator: NSObject, UIDocumentPickerDelegate {
+        private let parent: WERODocumentPicker
+
+        init(_ parent: WERODocumentPicker) {
+            self.parent = parent
+        }
+
+        func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+            guard let url = urls.first else {
+                parent.isPresented = false
+                return
+            }
+            parent.isPresented = false
+            parent.onPick(url)
+        }
+
+        func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+            parent.isPresented = false
+        }
     }
 }
